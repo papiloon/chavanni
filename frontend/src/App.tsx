@@ -389,6 +389,7 @@ const AppRoot: React.FC = () => {
   const {
     meta,
     overview,
+    hasPortfolioHoldings,
     dataHealth,
     holdings,
     holdingsSummary,
@@ -1552,6 +1553,7 @@ const AppRoot: React.FC = () => {
           {tab === "overview" && overview && (
             <OverviewPage
               data={overview}
+              emptyBucket={hasPortfolioHoldings ? pageBucket : undefined}
               pluginsRefresh={pluginsRefresh}
               privacy={privacy}
               themeKey={themeKey}

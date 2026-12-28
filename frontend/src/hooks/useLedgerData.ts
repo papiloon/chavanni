@@ -272,6 +272,7 @@ export function useLedgerData({
   const [stateDataMode, setStateDataMode] = useState(dataMode);
   const [meta, setMeta] = useState<MetaResponse | null>(null);
   const [overview, setOverview] = useState<OverviewResponse | null>(null);
+  const [hasPortfolioHoldings, setHasPortfolioHoldings] = useState(false);
   const [dataHealth, setDataHealth] = useState<DataHealthResponse | null>(null);
   const [holdings, setHoldings] = useState<HoldingDto[]>([]);
   const [holdingsSummary, setHoldingsSummary] = useState<HoldingsSummaryResponse | null>(null);
@@ -396,6 +397,14 @@ export function useLedgerData({
   const applyPayload = useCallback(
     (targetTab: NavTab, payload: TabPayload, scope: string, epoch: number) => {
       if (epoch !== epochRef.current) return;
+      // Any holding rules out first run. Only an unfiltered family view can tell us
+      // the whole portfolio is empty, including after a refresh of one section.
+      const count =
+        payload.tab === "overview" ? payload.data.holdings_count :
+        payload.tab === "holdings" ? payload.holdings.length :
+        payload.tab === "health" ? payload.data.summary?.holdings_count : undefined;
+      if (count !== undefined && (!scope || count > 0)) setHasPortfolioHoldings(count > 0);
+
       switch (payload.tab) {
         case "overview":
           setOverview(payload.data);
@@ -1234,6 +1243,7 @@ export function useLedgerData({
     setSyncing(false);
     setMeta(null);
     setOverview(null);
+    setHasPortfolioHoldings(false);
     setDataHealth(null);
     setHoldings([]);
     setHoldingsSummary(null);
@@ -1635,6 +1645,7 @@ export function useLedgerData({
     meta: modeChanged ? null : meta,
     pluginsRefresh,
     overview: shownOverview,
+    hasPortfolioHoldings: !modeChanged && hasPortfolioHoldings,
     dataHealth: shownHealth,
     holdings: shownHoldings,
     holdingsSummary: shownHoldingsSummary,

@@ -84,6 +84,27 @@ beforeEach(() => {
   apiJsonMock.mockReset();
 });
 
+it("keeps other holdings across filtered refreshes until the whole family is empty", async () => {
+  let hasFund = true;
+  mockResponses({
+    holdings: async (url) => hasFund && !url.includes("bucket=") ? [holding(1, "Fund")] : [],
+  });
+  const { result, rerender } = renderHook((props) => useLedgerData(props), {
+    initialProps: params(),
+  });
+  await waitFor(() => expect(result.current.hasPortfolioHoldings).toBe(true));
+
+  rerender(params({ selectedBucket: "nps" }));
+  await waitFor(() => expect(result.current.loadedScope).toBe("bucket=nps"));
+  await act(() => result.current.refreshData());
+  expect(result.current.hasPortfolioHoldings).toBe(true);
+
+  hasFund = false;
+  rerender(params());
+  await act(() => result.current.refreshData());
+  await waitFor(() => expect(result.current.hasPortfolioHoldings).toBe(false));
+});
+
 describe("plugin cards older than the ledger", () => {
   const overviewTab = { tab: "overview" as const };
 

@@ -131,6 +131,46 @@ test("empty database: every page renders a neutral empty state", async ({ page }
   await expectNoTechnicalTerms(page);
 });
 
+test("empty asset section: a new ledger still offers sample data", async ({ page }) => {
+  await signInWithCreateSession(emptyServer, page.context());
+  await page.goto(emptyServer.url);
+  await page.getByRole("button", { name: "Stocks", exact: true }).click();
+
+  const main = page.locator("main");
+  await expect(main.getByText(/Stocks/)).toBeVisible();
+  await expect(main.getByRole("button", { name: "Explore with sample data" })).toBeVisible();
+  await expect(main.locator('a[href*="camsonline"]')).toBeVisible();
+});
+
+test("empty asset section: ETFs lead to the statement importer", async ({ page }) => {
+  await signInWithCreateSession(onePanServer, page.context());
+  await page.goto(onePanServer.url);
+  await expectMainReady(page);
+  await page.getByRole("button", { name: "ETFs", exact: true }).click();
+
+  const main = page.locator("main");
+  await expect(main.getByRole("heading", { name: /ETFs/ })).toBeVisible();
+  await expect(main.locator('a[href*="camsonline"]')).toHaveCount(0);
+  await main.getByRole("button", { name: /Import/ }).click();
+  await expect(page.getByRole("tab", { name: "Import" })).toHaveAttribute("aria-selected", "true");
+});
+
+test("empty asset section: NPS leads to the contribution panel or a CSV import", async ({ page }) => {
+  await signInWithCreateSession(onePanServer, page.context());
+  await page.goto(onePanServer.url);
+  await expectMainReady(page);
+  await page.getByRole("button", { name: "NPS", exact: true }).click();
+
+  const main = page.locator("main");
+  await expect(main.getByRole("heading", { name: /NPS/ })).toBeVisible();
+  await expect(main.locator('a[href*="camsonline"]')).toHaveCount(0);
+  await expect(main.getByRole("button", { name: /CSV/ })).toBeVisible();
+  await main.getByRole("button", { name: /NPS/ }).click();
+  const nps = page.getByRole("region", { name: "NPS holdings" });
+  await nps.getByRole("button", { name: "Add or manage NPS" }).click();
+  await expect(nps.getByRole("tab", { name: "Contribution" })).toBeVisible();
+});
+
 test("one PAN: every page loads and Tax selects the only person automatically", async ({ page }) => {
   await signInWithCreateSession(onePanServer, page.context());
   await page.goto(onePanServer.url);
